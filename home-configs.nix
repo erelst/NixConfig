@@ -146,19 +146,17 @@
         position = "top";
         height = 30;
         spacing = 4;
-        modules-left = [ "wlr/workspaces" "custom/sep" "wlr/taskbar" "custom/sep" ];
+        modules-left = [ "niri/workspaces" "custom/sep" ];
         modules-right = [ "custom/sep" "network" "custom/sep" "memory" "custom/sep" "clock" "custom/sep" ];
 
-        "wlr/workspaces" = {
+        "niri/workspaces" = {
           disable-scroll = true;
           all-outputs = true;
-          format = "{name}";
-        };
-        "wlr/taskbar" = {
           format = "{icon}";
-          max-length = 10;
-          on-click = "activate";
-          icon-size = 16;
+          workspace-taskbar = {
+            enable = true;
+            icon-size = 16;
+          };
         };
         "clock" = { format-alt = "{:%Y-%m-%d}"; };
         "cpu" = { format = "CPU: {usage}%"; tooltip = false; };
@@ -236,10 +234,10 @@
     config = {
       ytdl-format = "bestvideo[vcodec^=avc1]+bestaudio/best";
       hwdec = "auto-safe";
-      vo = "gpu";
+      vo = "gpu-next";
       profile = "gpu-hq";
       gpu-context = "wayland";
-      hwdec-codecs = "h264,vc1,wmv3";
+      hwdec-codecs = "h264,vc1,wmv3,hevc,vp8,vp9,av1";
       vd-lavc-dr = "yes";
     };
   };
@@ -257,7 +255,9 @@
   # ==========================================
   # --- NIRI CONFIGURATION (KDL) ---
   # ==========================================
-  xdg.configFile."niri/config.kdl".text = ''
+  xdg.configFile."niri/config.kdl" = {
+    force = true;
+    text = ''
     prefer-no-csd
 
     hotkey-overlay {
@@ -321,10 +321,6 @@
     // --- Autostart ---
     spawn-sh-at-startup "qs -c ~/.config/quickshell/noctalia-shell"
     spawn-at-startup "waybar"
-    // Optimasi: Memastikan D-Bus sinkron dengan environment Niri
-    spawn-at-startup "dbus-update-activation-environment" "--systemd" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP" "NIRI_SOCKET"
-    // Tambahkan baris ini untuk memberitahu portal agar menggunakan skema gelap
-    spawn-sh-at-startup "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'"
     // Optimasi: Membunuh instance swaybg lama sebelum menjalankan yang baru
     spawn-sh-at-startup "pkill swaybg || true; swaybg -i ~/NixConfig/images/1349198.png"
 
@@ -446,7 +442,8 @@
         Ctrl+Print { screenshot-screen; }
         Alt+Print  { screenshot-window; }
     }
-  '';
+    '';
+  };
 
   services.swayidle = {
     enable = true;
@@ -486,8 +483,8 @@
     # Trik agar sudo bisa menjalankan alias
     sudo = "sudo "; 
     
-    # Alias ncgd untuk pembersihan total dan reset generation
-    ncgd = "rm /nix/var/nix/profiles/system-*-link /nix/var/nix/profiles/system && nix-collect-garbage -d && sudo nixos-rebuild switch --flake ~/NixConfig/#linux && sudo nix-env --list-generations  --profile /nix/var/nix/profiles/system";
+    # Alias ncgd untuk pembersihan dan rebuild
+    ncgd = "sudo nix-collect-garbage --delete-old && sudo nixos-rebuild switch --flake ~/NixConfig/#linux";
     # Alias reb untuk rebuild cepat tanpa pembersihan
     reb = "nixos-rebuild switch --flake ~/NixConfig/#linux";
   };
