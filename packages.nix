@@ -22,10 +22,6 @@ uv
     cairo             # cairo.pc
     gdk-pixbuf        # gdk-pixbuf-2.0.pc
     at-spi2-core      # atspi-2 / dbus untuk a11y
-    # Core Desktop & Audio
-    niri
-    pipewire
-    wireplumber
     # Hardware & Graphics Tools
     brightnessctl
     intel-gpu-tools

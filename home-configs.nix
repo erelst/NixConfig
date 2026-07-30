@@ -465,7 +465,7 @@
       }
       {
         timeout = 1800;
-        command = "${pkgs.systemd}/bin/systemctl suspend";
+        command = "systemctl suspend";
       }
     ];
   };

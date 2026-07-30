@@ -20,7 +20,7 @@
 
       pkgs-unstable = nixpkgs.legacyPackages.${vars.system};
       pkgs-stable = import nixpkgs-stable {
-        inherit (pkgs-unstable) system;
+        system = vars.system;
         config.allowUnfree = true;
       };
 
@@ -31,8 +31,8 @@
 
     in {
       nixosConfigurations.${vars.hostname} = nixpkgs.lib.nixosSystem {
-        system = vars.system;
         modules = [
+          { nixpkgs.hostPlatform = vars.system; }
           ./hardware-configuration.nix
 
           # ==========================================
@@ -102,6 +102,7 @@
               useStockConfig = true;
             };
             systemd.oomd.enable = true;
+            system.stateVersion = "26.05";
             programs.dconf.enable = true;
             programs.nix-ld.enable = true;
             programs.appimage.enable = true;
@@ -199,7 +200,7 @@
             xdg.portal = {
               enable = true;
               extraPortals = [ pkgs.xdg-desktop-portal-gnome pkgs.xdg-desktop-portal-gtk ];
-              config.common.default = [ "gnome" "gtk" ];
+              config.common.default = "gnome";
             };
 
             programs.niri.enable = true;
@@ -224,6 +225,7 @@
               imports = [ ./home-configs.nix ];
               home.packages = all-packages.userPkgs;
               home.stateVersion = "26.05";
+              home.enableNixpkgsReleaseCheck = false;
             };
           }
         ];
