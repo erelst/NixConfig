@@ -3,9 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.11";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
     home-manager = {
-      url = "github:nix-community/home-manager/release-25.11";
+      url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs-stable";
     };
   };
@@ -19,7 +19,10 @@
       };
 
       pkgs-unstable = nixpkgs.legacyPackages.${vars.system};
-      pkgs-stable = nixpkgs-stable.legacyPackages.${vars.system};
+      pkgs-stable = import nixpkgs-stable {
+        inherit (pkgs-unstable) system;
+        config.allowUnfree = true;
+      };
 
       all-packages = import ./packages.nix { 
         pkgs = pkgs-unstable; 
@@ -49,7 +52,8 @@
               "i915.max_vram=4096"
               "i915.enable_fbc=1"
               "i915.enable_psr=1"
-              "snd_hda_intel.model=dell-headset-multi"
+              #3.5mm "snd_hda_intel.model=dell-headset-multi"
+              "snd_hda_intel.model=headset-mic"
             ];
             boot.initrd.kernelModules = [ "i915" ];
             boot.supportedFilesystems = [ "ntfs" "exfat" ];
@@ -67,6 +71,7 @@
               "net.ipv4.tcp_wmem" = "4096 65536 16777216";
               "net.ipv4.tcp_mtu_probing" = 1;
             };
+            
 
             # --- SYSTEM CORE & SECURITY ---
             networking.hostName = vars.hostname;
@@ -98,6 +103,13 @@
             };
             systemd.oomd.enable = true;
             programs.dconf.enable = true;
+            programs.nix-ld.enable = true;
+            programs.appimage.enable = true;
+            programs.appimage.binfmt = true;
+
+            
+            systemd.tpm2.enable = false;
+            boot.initrd.systemd.tpm2.enable = false;
 
             # --- HARDWARE & GRAPHICS ---
             hardware.enableAllFirmware = true;
@@ -112,6 +124,12 @@
                 libvdpau-va-gl
               ];
             };
+                  
+            programs.steam = {
+	    enable = true;
+	      remotePlay.openFirewall = true;
+	      dedicatedServer.openFirewall = true;
+	    };
             
             environment.systemPackages = all-packages.systemPkgs;
             environment.variables = {
@@ -189,7 +207,7 @@
             # --- USERS ---
             users.users.${vars.user} = {
               isNormalUser = true;
-              extraGroups = [ "wheel" "networkmanager" "video" "render" ];
+              extraGroups = [ "input" "uinput" "wheel" "networkmanager" "video" "render" ];
             };
           })
 
@@ -200,11 +218,12 @@
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "backup";
+            home-manager.backupFileExtension = "bak"; # pakai ekstensi berbeda
+ # atau # force = true di opsi xdg.configFile."niri/config.kdl"
             home-manager.users.${vars.user} = { pkgs, ... }: {
               imports = [ ./home-configs.nix ];
               home.packages = all-packages.userPkgs;
-              home.stateVersion = "25.11";
+              home.stateVersion = "26.05";
             };
           }
         ];

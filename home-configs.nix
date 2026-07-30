@@ -63,10 +63,10 @@
     settings = {
       user.name = "Erel Starluson";
       user.email = "erelstarluson@gmail.com";
-      core.editor = "vscodium --wait";
+      core.editor = "codium --wait";
       diff.tool = "default-difftool";
       "difftool \"default-difftool\"" = {
-        cmd = "vscodium --wait --diff \$LOCAL \$REMOTE";
+        cmd = "codium --wait --diff \$LOCAL \$REMOTE";
       };
     };
   };
@@ -275,6 +275,11 @@
             tap
             // natural-scroll
         }
+        touch {
+        // Jika kursor tidak muncul saat menyentuh layar HP,
+        // coba paksa pemetaan ke output utama
+        //map-to-output "eDP-1" 
+    	}
     }
 
     output "eDP-1" {
@@ -317,7 +322,7 @@
     spawn-sh-at-startup "qs -c ~/.config/quickshell/noctalia-shell"
     spawn-at-startup "waybar"
     // Optimasi: Memastikan D-Bus sinkron dengan environment Niri
-    spawn-at-startup "dbus-update-activation-environment" "--systemd" "XDG_CURRENT_DESKTOP=niri" "WAYLAND_DISPLAY" "DISPLAY"
+    spawn-at-startup "dbus-update-activation-environment" "--systemd" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP" "NIRI_SOCKET"
     // Tambahkan baris ini untuk memberitahu portal agar menggunakan skema gelap
     spawn-sh-at-startup "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'"
     // Optimasi: Membunuh instance swaybg lama sebelum menjalankan yang baru
@@ -445,18 +450,13 @@
 
   services.swayidle = {
     enable = true;
-    systemdTarget = "graphical-session.target"; 
+    systemdTargets = ["graphical-session.target"]; 
     
-    events = [
+    events =
       { 
-        event = "before-sleep"; 
-        command = "sh -c '${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --timestr \"%%H:%%M\" --indicator --effect-blur 7x5'"; 
-      }
-      { 
-        event = "lock"; 
-        command = "sh -c '${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --timestr \"%%H:%%M\" --indicator --effect-blur 7x5'"; 
-      }
-    ];
+       "before-sleep" = "sh -c '${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --timestr \"%%H:%%M\" --indicator --effect-blur 7x5'";  
+        "lock" = "sh -c '${pkgs.swaylock-effects}/bin/swaylock -f --screenshots --clock --timestr \"%%H:%%M\" --indicator --effect-blur 7x5'"; 
+      };
 
     timeouts = [
       {
@@ -492,6 +492,9 @@
     reb = "nixos-rebuild switch --flake ~/NixConfig/#linux";
   };
     initExtra = ''
+      # uv global tools (graphify, dll)
+      export PATH="$HOME/.local/bin:$PATH"
+
       # Auto-start Niri di TTY1
       if [[ -z "$DISPLAY" && "$(tty)" = "/dev/tty1" && -z "$NIRI_LOADED" ]]; then
         export NIRI_LOADED=1
