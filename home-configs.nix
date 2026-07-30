@@ -146,17 +146,19 @@
         position = "top";
         height = 30;
         spacing = 4;
-        modules-left = [ "niri/workspaces" "custom/sep" ];
+        modules-left = [ "wlr/workspaces" "custom/sep" "wlr/taskbar" "custom/sep" ];
         modules-right = [ "custom/sep" "network" "custom/sep" "memory" "custom/sep" "clock" "custom/sep" ];
 
-        "niri/workspaces" = {
+        "wlr/workspaces" = {
           disable-scroll = true;
           all-outputs = true;
+          format = "{name}";
+        };
+        "wlr/taskbar" = {
           format = "{icon}";
-          workspace-taskbar = {
-            enable = true;
-            icon-size = 16;
-          };
+          max-length = 10;
+          on-click = "activate";
+          icon-size = 16;
         };
         "clock" = { format-alt = "{:%Y-%m-%d}"; };
         "cpu" = { format = "CPU: {usage}%"; tooltip = false; };
