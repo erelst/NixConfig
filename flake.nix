@@ -108,6 +108,16 @@
             programs.appimage.enable = true;
             programs.appimage.binfmt = true;
 
+            # --- BLUETOOTH (TWS) ---
+            hardware.bluetooth = {
+              enable = true;
+              powerOnBoot = true;
+              settings.General.Enable = "Source,Sink,Media,Socket";
+            };
+            services.blueman.enable = true;
+            
+            virtualisation.docker.enable = true;
+
             
             systemd.tpm2.enable = false;
             boot.initrd.systemd.tpm2.enable = false;
@@ -208,7 +218,7 @@
             # --- USERS ---
             users.users.${vars.user} = {
               isNormalUser = true;
-              extraGroups = [ "input" "uinput" "wheel" "networkmanager" "video" "render" ];
+              extraGroups = [ "input" "uinput" "wheel" "networkmanager" "video" "render" "docker" ];
             };
           })
 

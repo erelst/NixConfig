@@ -3,6 +3,10 @@
 {
   # Diambil dari UNSTABLE (nixpkgs) - Rekomendasi: Driver, Hardware, Core Desktop
   systemPkgs = with pkgs; [
+  bun
+flyctl
+docker
+unzip
   gh
   python3 python3Packages.pip python3Packages.virtualenv
   gcc
@@ -34,7 +38,7 @@ uv
     xrandr
     lndir
     umu-launcher
-    dwarfs
+    #dwarfs
   ];
 
   # Diambil dari STABLE (nixpkgs-stable) - Rekomendasi: Aplikasi GUI & CLI User
