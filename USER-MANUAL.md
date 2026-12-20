@@ -1,71 +1,80 @@
-# USER-MANUAL — NixConfig
+# Panduan pengguna NixConfig
 
-Panduan lengkap repo `~/NixConfig`: sistem, Home Manager, lingkungan dev, **env-switch**, dan **direnv**.
+Repo `~/NixConfig` mengatur **sistem Anda**, **desktop (niri)**, dan **lingkungan dev** (Rust + gaming). Dokumen ini menjawab: *apa yang harus saya jalankan, kapan, dan apa yang terjadi*.
 
-**Developer / menambah shell baru:** [DEV-MANUAL.md](./DEV-MANUAL.md)
-
----
-
-## Daftar isi
-
-1. [Ringkasan](#1-ringkasan)
-2. [Sistem & Home Manager](#2-sistem--home-manager)
-3. [Folder kerja Rust_ENV & Heroic](#3-folder-kerja-rust_env--heroic)
-4. [env-switch (tanpa cd)](#4-env-switch-tanpa-cd)
-5. [direnv (per folder)](#5-direnv-per-folder)
-6. [Cache Nix & kecepatan direnv](#6-cache-nix--kecepatan-direnv)
-7. [Mesin baru](#7-mesin-baru)
-8. [Troubleshooting](#8-troubleshooting)
-9. [Referensi perintah manual](#9-referensi-perintah-manual)
-10. [FAQ (dari setup & diskusi)](#10-faq-dari-setup--diskusi)
+Mau mengubah flake atau menambah shell baru → [DEV-MANUAL.md](./DEV-MANUAL.md).
 
 ---
 
-## 1. Ringkasan
+## Mulai di sini: pilih situasi Anda
 
-| Komponen | Lokasi | Fungsi |
-|----------|--------|--------|
-| NixOS + HM | `hosts/linux/`, `home/erel/` | OS, niri, direnv, env-switch |
-| Dev shell | `shells/`, output flake | `rust-env`, `heroic`, `all` |
-| Registry | `environments/registry.tsv` | Daftar id untuk `env-switch` / GUI |
-| Kerja Rust | `~/Rust_ENV` | Proyek + `.envrc` |
-| Kerja gaming dev | `~/Heroic` | `.envrc` gaming tools |
+| Situasi | Yang Anda lakukan | Hasil |
+|---------|-------------------|--------|
+| Baru clone / ganti mesin | [Mesin baru](#mesin-baru-checklist) | OS + HM + folder kerja siap |
+| Update driver, paket sistem, waybar, niri | `sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake` | NixOS **dan** Home Manager `erel` terpasang |
+| Hanya ubah config user (tanpa kernel/servis) | `home-manager switch --flake ~/NixConfig#home@niri` | Profil home saja |
+| Butuh `rustc` / trunk **di terminal ini**, tanpa pindah folder | `env-switch rust-env` | Toolchain di shell aktif saja |
+| Sedang coding di tree Rust | `cd ~/Rust_ENV` | direnv memuat shell yang sama |
+| Butuh heroic/gamescope di terminal | `env-switch heroic` atau `cd ~/Heroic` | Env gaming Wayland |
+| Butuh **Rust dan gaming sekaligus** di terminal ini | `env-switch all` | Satu profil gabungan (`#all`) |
+| Selesai, mau shell "biasa" lagi | `env-switch off` | Hanya di terminal ini |
+| Tidak ingat nama env | `env-gui` | Pilih di fuzzel |
 
-Hybrid paket: **sistem** banyak dari unstable, **user GUI** dari stable (`packages.nix`).
+**Ingat:** `env-switch` **tidak** mengisi terminal baru secara otomatis. Setiap tab/bash yang butuh env dev harus Anda switch atau `cd` lagi.
+
+---
+
+## Konsep inti (3 menit)
+
+### Satu repo, tiga lapis
+
+1. **Sistem** — kernel, pipewire, steam di OS, dll. (`hosts/linux/`)
+2. **User / desktop** — niri, kitty, waybar, hook bash, direnv (`home/erel/`)
+3. **Lingkungan dev** — paket khusus coding/gaming (`shells/` → output flake `#rust-env`, `#heroic`, `#all`)
+
+Rebuild `#mainFlake` menyentuh **lapis 1 + 2** (termasuk Home Manager untuk user `erel`). Lapis 3 Anda panggil lewat `env-switch`, `nix develop`, atau direnv.
+
+### Dua pintu masuk ke lingkungan dev
+
+Keduanya memakai **definisi yang sama** di flake; bedanya *cara memicu* dan *cakupan terminal*.
+
+| | **env-switch** | **direnv** (`cd` ke folder) |
+|---|----------------|-----------------------------|
+| **Memicu** | Perintah `env-switch …` / `env-gui` | `cd ~/Rust_ENV` atau `~/Heroic` |
+| **Perlu buka folder?** | Tidak | Ya |
+| **Terminal lain ikut?** | Tidak | Hanya shell yang `cd` ke tree itu |
+| **Matikan** | `env-switch off` di shell itu | `cd` keluar (atau `direnv reload` setelah ubah flake) |
+
+**Pindah env vs gabung:** `env-switch heroic` setelah `rust-env` **mengganti** profil, bukan menumpuk. Untuk gabungan pakai **`env-switch all`**.
 
 ```mermaid
-flowchart TB
-  subgraph repo [NixConfig]
-    F[flake.nix]
-    HM[home/erel]
-    SH[shells]
+flowchart LR
+  subgraph repo [~/NixConfig]
+    S[shells/*.nix]
   end
-  F -->|mainFlake rebuild| OS[NixOS + HM erel]
-  OS -->|hook direnv| D[direnv]
-  SH -->|env-switch| T[Terminal mana saja]
-  SH -->|use flake| D
-  D --> RE[Rust_ENV]
-  D --> HE[Heroic]
+  S --> ES[env-switch]
+  S --> DV[direnv .envrc]
+  ES --> T1[Terminal saat ini]
+  DV --> T2[Shell yang cd ke Rust_ENV / Heroic]
 ```
-
-**Dua cara masuk dev env (saling melengkapi):**
-
-- **env-switch / env-gui:** dari folder mana pun, **hanya shell itu** (tidak otomatis di terminal lain).
-- **direnv:** hanya setelah **`cd ~/Rust_ENV`** atau **`cd ~/Heroic`**.
 
 ---
 
-## 2. Sistem & Home Manager
+## Perbarui sistem dan desktop
 
-### Rebuild penuh (NixOS + Home Manager sekaligus)
+### Rebuild penuh (disarankan)
 
 ```bash
 sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake
 ```
 
-**Ya:** satu perintah ini memuat Home Manager untuk user `erel` (modul HM di dalam `nixosConfigurations.mainFlake`), seperti konfigurasi monolitik lama.
+**Apa artinya `--flake ~/NixConfig#mainFlake`?**  
+Sumber konfigurasi adalah **repo ini**, bukan channel lama di `/etc/nixos`. `mainFlake` adalah nama output NixOS (alias yang sama dengan `linux`).
 
-Alias bash (setelah HM aktif): `reb`, `ncgd`, `nix-switch` (level sistem), `home-switch` (HM saja).
+**Apakah Home Manager ikut?**  
+Ya. Satu perintah di atas menerapkan NixOS **dan** modul Home Manager untuk user `erel`, sama seperti setup monolitik dulu.
+
+**Alias setelah HM aktif:** `reb`, `ncgd`, `nix-switch` (sistem), `home-switch` (HM saja).
 
 ### Hanya Home Manager
 
@@ -73,111 +82,100 @@ Alias bash (setelah HM aktif): `reb`, `ncgd`, `nix-switch` (level sistem), `home
 home-manager switch --flake ~/NixConfig#home@niri
 ```
 
-### Output flake penting
+Pakai ini ketika Anda hanya mengubah file di `home/erel/` dan tidak perlu rebuild servis sistem.
 
-| Output | Nama |
-|--------|------|
-| NixOS | `linux`, alias **`mainFlake`** |
-| HM standalone | `home@niri` |
-| Dev shell | `rust-env`, `rust-web` (alias), `heroic`, **`all`**, `default` |
+### Output flake yang perlu Anda kenal
 
-```bash
-nix flake show ~/NixConfig
-nix flake check ~/NixConfig
-```
-
-### Otomatisasi setelah rebuild HM
-
-Home Manager menjalankan **bootstrap** (`scripts/bootstrap-workspace-envs.sh`):
-
-- Rename `~/NewRust` → `~/Rust_ENV`, `~/heroic` → `~/Heroic` jika perlu.
-- Pindah `.rustup` / `.cargo` ke `~/Rust_ENV` jika masih di nama lama.
-- Tulis/perbarui `.envrc` dan **`direnv allow`** jika `direnv` ada.
-- Mencetak `[nix-env-bootstrap] ...` — baca pesan itu; **tidak** menimpa jika kedua folder lama dan baru ada bersamaan.
-
-Memasang: fungsi bash `env-switch` / `env-switch-gui` (mem-`source` `~/.local/bin/env-switch.sh`), variabel `NIXCONFIG_FLAKE=~/NixConfig`.
+| Anda ketik | Artinya |
+|------------|---------|
+| `#mainFlake` atau `#linux` | Konfigurasi mesin penuh |
+| `#home@niri` | Profil home standalone |
+| `#rust-env` | Shell Rust/Leptos/Tauri (nama utama) |
+| `#rust-web` | **Alias** ke `#rust-env` (skrip lama) |
+| `#heroic` | Shell alat gaming Wayland |
+| `#all` | Gabungan rust-env + heroic |
 
 ---
 
-## 3. Folder kerja Rust_ENV & Heroic
+## Folder kerja: `Rust_ENV` dan `Heroic`
 
-| Folder | `.envrc` |
-|--------|----------|
-| `~/Rust_ENV` | `use flake ~/NixConfig#rust-env` |
-| `~/Heroic` | `use flake ~/NixConfig#heroic` |
+| Folder | Isi | `.envrc` |
+|--------|-----|----------|
+| `~/Rust_ENV` | Proyek Rust, `.rustup`, `.cargo` | `use flake ~/NixConfig#rust-env` |
+| `~/Heroic` | Sesi dev gaming (bukan Steam OS) | `use flake ~/NixConfig#heroic` |
 
-Tidak ada `flake.nix` lokal; arsip lama ada di `.flake-archive/`.
+- Tidak ada `flake.nix` di dalam folder ini (definisi ada di `~/NixConfig/shells/`).
+- Toolchain Rust selalu di **`~/Rust_ENV/.rustup`** dan **`.cargo`**, baik Anda pakai `env-switch rust-env` dari `~` maupun direnv di folder itu.
+- Steam/umu di **level OS** tetap dari modul NixOS; shell `heroic` hanya untuk alat di terminal.
 
-Rustup lokal: **`~/Rust_ENV/.rustup`** dan **`~/Rust_ENV/.cargo`** (sama saat `env-switch rust-env` dari `~`).
+**Nama lama:** `NewRust` → `Rust_ENV`, `heroic` → `Heroic`. Bootstrap HM memindahkan jika aman (lihat bawah).
 
 ---
 
-## 4. env-switch (tanpa cd)
+## env-switch dan env-gui
 
-### Perilaku (sesuai keputusan Anda)
+### Cara kerja (supaya tidak salah kira)
 
-- **Tidak ada persistensi global:** terminal baru **tidak** otomatis dapat env dev.
-- **Satu shell = satu profil switch:** `env-switch heroic` setelah `rust-env` **mengganti**, tidak menggabungkan.
-- **`env-switch all`:** memuat dev shell flake **`#all`** (gabungan rust-env + heroic dalam satu profil).
+- Perintah `env-switch` adalah **fungsi bash** (bukan binary). Ia `source` skrip yang memuat variabel dari `nix print-dev-env`.
+- **Jangan** menjalankan `~/.local/bin/env-switch.sh` langsung sebagai program; pakai `env-switch rust-env` atau `source ~/.local/bin/env-switch.sh rust-env`.
+- Efeknya **hanya di shell tempat Anda mengetik** — bukan semua kitty tab, bukan login global.
 
-### CLI
+### Perintah
 
 ```bash
-env-switch list          # id + label
-env-switch rust-env      # Rust / Leptos / Tauri toolchain
-env-switch heroic        # gaming Wayland tools
-env-switch all           # keduanya digabung (flake #all)
-env-switch off           # kembalikan PATH di shell ini
-env-switch status
+env-switch list       # daftar id + label
+env-switch rust-env   # Rust / Leptos / Tauri / Android path di shellHook
+env-switch heroic     # Heroic, gamescope, mangohud, SDL=wayland, dll.
+env-switch all        # keduanya dalam satu profil flake #all
+env-switch off        # kembalikan PATH di shell ini
+env-switch status     # env switch aktif di shell ini atau tidak
 ```
 
-Alias: **`env`**, **`env-off`**, **`env-gui`**.
+Alias: `env`, `env-off`, `env-gui`.
 
-### env-switch-gui (fuzzel)
+### env-gui (fuzzel)
 
-1. Jalankan **`env-switch-gui`** dari terminal (kitty, dll.).
-2. Fuzzel menampilkan label dari registry + **Matikan (off)** + baris status jika ada.
-3. Pilihan memanggil `env-switch` dengan id yang sama seperti CLI.
-4. Hanya **shell yang membuka GUI** yang berubah.
+1. Buka terminal bash (HM sudah memasang hook).
+2. Jalankan `env-gui`.
+3. Pilih baris (Rust_ENV, Heroic, Semua, Matikan).
+4. Shell **ini** yang berubah.
 
-Bukan panel waybar; cukup fuzzel sesuai permintaan.
-
-### Manual tanpa skrip
+### Tanpa skrip env-switch
 
 ```bash
 source <(nix print-dev-env --profile dev ~/NixConfig#rust-env)
-# heroic / all: ganti #rust-env
+# ganti #rust-env → #heroic atau #all
 ```
-
-Untuk “off” manual: buka shell baru atau reset PATH sendiri (switch tidak menyentuh terminal lain).
 
 ---
 
-## 5. direnv (per folder)
+## direnv (saat Anda bekerja di dalam folder)
 
-### Alur
+### Yang terjadi saat `cd ~/Rust_ENV`
 
-1. Bash dengan integrasi direnv (HM: `programs.direnv` + `nix-direnv`).
-2. `cd ~/Rust_ENV` → baca `.envrc` → `use flake ~/NixConfig#rust-env`.
-3. nix-direnv cache di `~/Rust_ENV/.direnv/`.
+1. direnv membaca `.envrc` → `use flake ~/NixConfig#rust-env`.
+2. nix-direnv mengevaluasi shell (pertama kali bisa beberapa menit, lalu cache di `.direnv/`).
+3. `rustc`, `trunk`, dll. masuk PATH di shell itu.
 
-### Sekali per mesin / setelah ubah `.envrc`
+### Sekali per mesin atau setelah ubah `.envrc`
 
 ```bash
 cd ~/Rust_ENV && direnv allow
 cd ~/Heroic && direnv allow
 ```
 
-Bootstrap HM mencoba `direnv allow` untuk Anda setelah rebuild.
+Setelah `home-manager switch` / rebuild `#mainFlake`, bootstrap HM **mencoba** `direnv allow` untuk Anda.
 
-### Verifikasi
+### Cek bahwa direnv jalan
 
 ```bash
 cd ~/Rust_ENV && direnv exec . rustc --version
 cd ~/Heroic && direnv exec . bash -lc 'echo SDL=$SDL_VIDEODRIVER'
 ```
 
-### Manual tanpa direnv
+Harapan: versi `rustc` muncul; `SDL=wayland` untuk Heroic.
+
+### Tanpa direnv
 
 ```bash
 nix develop ~/NixConfig#rust-env --command rustc --version
@@ -187,107 +185,112 @@ nix develop ~/NixConfig#all --command bash -lc 'rustc --version; echo SDL=$SDL_V
 
 ---
 
-## 6. Cache Nix & kecepatan direnv
+## Setelah rebuild: apa yang otomatis
 
-### Binary cache (sudah di flake baru)
+Home Manager menjalankan **bootstrap** (`scripts/bootstrap-workspace-envs.sh`). Anda melihat log `[nix-env-bootstrap] ...`.
 
-Di `flake.nix`, blok **`nixConfig`** sama seperti flake lama `NewRust`:
+| Kondisi | Tindakan bootstrap |
+|---------|-------------------|
+| Ada `~/NewRust`, belum ada `~/Rust_ENV` | Pindah folder |
+| Ada `~/heroic`, belum ada `~/Heroic` | Pindah folder |
+| `.rustup` masih di nama lama | Pindah ke `~/Rust_ENV` |
+| `.envrc` kosong/salah | Tulis `use flake ~/NixConfig#rust-env` / `#heroic` |
+| `direnv` ada di PATH | `direnv allow` |
+| **Keduanya** `NewRust` dan `Rust_ENV` ada | **Tidak** digabung — Anda rapikan manual |
 
-- `cache.nixos.org`
-- `nix-community.cachix.org` (+ public keys)
+Yang terpasang ke akun Anda:
 
-Jika log masih “untrusted substituter”, tambahkan trust di konfigurasi Nix sistem (opsional).
-
-### Apa yang **tidak** dipindah dari flake lama
-
-Flake lama mendefinisikan `gitignoreSource` + `.gitignore` proyek, tetapi **`src` tidak dipakai** di `devShell`. Tidak memengaruhi kecepatan direnv.
-
-Setup baru: `.envrc` menunjuk **`~/NixConfig#…`**, jadi eval flake hanya repo **kecil** NixConfig, bukan seluruh tree `Rust_ENV` (`target/`, `node_modules/`, dll.).
-
-### Cache direnv
-
-Folder `~/<Workdir>/.direnv/` — invalidasi utama saat `flake.nix`, `flake.lock`, atau `.envrc` berubah.
+- `~/.local/bin/env-switch.sh`, `env-switch-gui.sh`
+- Fungsi bash `env-switch`, `env-switch-gui`
+- `NIXCONFIG_FLAKE` → path `~/NixConfig`
 
 ---
 
-## 7. Mesin baru
+## Cache Nix dan direnv cepat
 
-1. Clone: `git clone git@github.com:erelst/NixConfig.git ~/NixConfig`
+**Unduh binary, bukan build dari sumber:** blok `nixConfig` di `flake.nix` memakai `cache.nixos.org` dan `nix-community.cachix.org` (sama seperti flake lama di `NewRust`).
+
+**Kenapa direnv terasa lebih ringan dari dulu:** `.envrc` menunjuk ke repo **kecil** `~/NixConfig`, bukan seluruh tree proyek dengan `target/` dan `node_modules/`.
+
+**Catatan flake lama:** ada `gitignoreSource` di flake `NewRust` lama, tetapi **tidak dipakai** di dev shell — tidak memengaruhi kecepatan.
+
+Jika log menulis substituter "untrusted", Anda bisa menambah trust di `nix.settings` sistem (opsional).
+
+---
+
+## Mesin baru (checklist)
+
+1. `git clone git@github.com:erelst/NixConfig.git ~/NixConfig`
 2. Sesuaikan `hosts/linux/hardware-configuration.nix` jika hardware beda.
 3. `sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake`
-4. Restore/buat `~/Rust_ENV` dan `~/Heroic` (bootstrap bisa rename dari nama lama).
-5. `cd ~/Rust_ENV && direnv allow` (jika bootstrap belum jalan).
-6. Opsional: `~/Android/Sdk` untuk shell Rust.
+4. Pastikan `~/Rust_ENV` dan `~/Heroic` ada (bootstrap bisa rename dari nama lama).
+5. Jika perlu: `cd ~/Rust_ENV && direnv allow` (dan Heroic).
+6. Opsional: pasang `~/Android/Sdk` untuk build Android di shell Rust.
+7. Buka terminal baru, uji: `env-switch rust-env` atau `cd ~/Rust_ENV`.
 
 ---
 
-## 8. Troubleshooting
+## Kalau ada masalah
 
-| Gejala | Tindakan |
-|--------|----------|
-| direnv eval gagal | `nix develop ~/NixConfig#rust-env` — baca error |
-| `rustc` tidak ada setelah gagal direnv | Perbaiki eval; `direnv reload` |
-| `env-switch` tidak dikenal | `home-manager switch` atau rebuild `#mainFlake` |
-| Dua folder NewRust + Rust_ENV | Hapus/satu-kan manual; bootstrap tidak memaksa |
-| Cachix diabaikan | Trust substituter di `nix.settings` (opsional) |
+| Gejala | Kemungkinan penyebab | Langkah |
+|--------|----------------------|---------|
+| `env-switch: command not found` | HM belum di-switch setelah update | Rebuild `#mainFlake` atau `home-manager switch` |
+| `status` selalu kosong setelah `env-switch` | Menjalankan `.sh` sebagai exec, bukan fungsi | Pakai `env-switch id`, bukan `./env-switch.sh` |
+| `rustc` tidak ada | Eval shell gagal | `nix develop ~/NixConfig#rust-env` — perbaiki error |
+| direnv "Falling back" | Eval gagal | Perbaiki flake; `direnv reload` |
+| `NewRust` dan `Rust_ENV` keduanya ada | Migrasi setengah | Pindahkan isi; hapus folder lama |
+| Build sangat lama | Kurang substituter | Trust cachix (opsional) |
 
-```bash
-nix log <drv-dari-pesan-error>
-```
+Log build: `nix log <drv-dari-pesan-error>`
 
 ---
 
-## 9. Referensi perintah manual
+## Referensi perintah (salin-tempel)
 
 ```bash
-# Sistem
+# --- Sistem ---
 sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake
 sudo nixos-rebuild build   --flake ~/NixConfig#mainFlake
 home-manager switch --flake ~/NixConfig#home@niri
-
-# Dev shell
-nix develop ~/NixConfig#rust-env
-nix develop ~/NixConfig#rust-web   # alias
-nix develop ~/NixConfig#heroic
-nix develop ~/NixConfig#all
 nix flake check ~/NixConfig
+nix flake show ~/NixConfig
 
-# env-switch
+# --- env-switch (bash interaktif) ---
 env-switch {rust-env|heroic|all|off|status|list}
-env-switch-gui
+env-gui
 
-# direnv
+# --- direnv ---
 cd ~/Rust_ENV && direnv allow && direnv reload
 cd ~/Rust_ENV && direnv exec . rustc --version
+
+# --- Tanpa env-switch / direnv ---
+nix develop ~/NixConfig#rust-env --command bash
+nix develop ~/NixConfig#heroic --command bash
+nix develop ~/NixConfig#all --command bash
 ```
 
 ---
 
-## 10. FAQ (dari setup & diskusi)
+## Pertanyaan dari setup ini (jawaban singkat)
 
-**Apakah `mainFlake` sudah include Home Manager?**  
-Ya, satu rebuild `#mainFlake` menerapkan NixOS dan HM `erel`.
+**Terminal baru otomatis dapat env dev?**  
+Tidak. Jalankan `env-switch` lagi, `env-gui`, atau `cd` ke folder kerja.
 
-**Apakah struktur kode sudah modular?**  
-`hosts/linux/`, `home/erel/`, `shells/`, `environments/`, `flake.nix` tipis. Detail di [DEV-MANUAL.md](./DEV-MANUAL.md).
-
-**Bisakah terminal baru langsung direnv tanpa cd?**  
-Tidak otomatis. Pakai **`env-switch`** / **`env-gui`** di terminal itu, atau **`cd`** ke `Rust_ENV` / `Heroic`.
+**`mainFlake` tanpa `--flake`?**  
+Tidak cukup. Pakai selalu: `--flake ~/NixConfig#mainFlake`.
 
 **`rust-env` vs `rust-web`?**  
-Sama; `rust-web` alias backward-compat.
+Sama; `rust-web` hanya alias.
 
-**Heroic?**  
-Folder `~/Heroic`, flake `#heroic`, perintah `env-switch heroic`. Steam di OS tetap di modul NixOS.
+**Heroic vs Steam di desktop?**  
+Steam/program di OS dari NixOS; `env-switch heroic` / folder `Heroic` untuk tooling di terminal.
 
-**`env-switch rust-env` lalu `heroic` — keduanya aktif?**  
-Tidak; **berpindah**. Untuk gabungan pakai **`env-switch all`**.
+**Gabung rust + heroic tanpa `all`?**  
+Tidak dengan dua kali switch berurutan; pakai **`env-switch all`**.
 
-**Haruskah `--flake` pada rebuild?**  
-Ya. Contoh: `sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake`. Tanpa `--flake`, sumber bukan repo modular ini.
-
-**Deprecated:** `~/.config/nix-config` (lihat `MIGRATED.md`), `~/NewRust`/`~/heroic` sebagai nama folder (pindah ke `Rust_ENV`/`Heroic`).
+**Di mana config lama `~/.config/nix-config`?**  
+Sudah tidak dipakai — lihat `MIGRATED.md` di folder itu.
 
 ---
 
-**Satu kalimat:** `~/NixConfig` mengatur sistem dan shell; **`env-switch`** untuk terminal saat ini tanpa `cd`; **`cd ~/Rust_ENV` / `~/Heroic`** untuk direnv per folder — tanpa auto-load global di setiap bash baru.
+**Ringkas:** rebuild dengan **`--flake ~/NixConfig#mainFlake`** untuk OS + desktop; **`env-switch`** untuk satu terminal tanpa `cd`; **`cd ~/Rust_ENV` / `~/Heroic`** bila Anda kerja di folder itu.
