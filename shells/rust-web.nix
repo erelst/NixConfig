@@ -1,5 +1,5 @@
 # Dev shell for ~/NewRust (Leptos, Tauri, WASM).
-{ pkgs }:
+{ pkgs, pkgs-stable ? pkgs }:
 let
   libraries = with pkgs; [
     openssl
@@ -30,8 +30,8 @@ let
 
   tools = with pkgs; [
     rustup
-    trunk
-    cargo-leptos
+    pkgs-stable.trunk
+    pkgs-stable.cargo-leptos
     cargo-tauri
     gemini-cli
     cargo-generate

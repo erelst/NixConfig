@@ -95,13 +95,19 @@
       homeConfigurations."home@niri" = homeNiri;
 
       devShells.${vars.system} = {
-        rust-web = import ./shells/rust-web.nix { pkgs = pkgs-unstable; };
+        rust-web = import ./shells/rust-web.nix {
+          pkgs = pkgs-unstable;
+          pkgs-stable = pkgs-stable;
+        };
         heroic = import ./shells/heroic.nix {
           pkgs = pkgs-unstable;
           inherit umu;
           system = vars.system;
         };
-        default = import ./shells/rust-web.nix { pkgs = pkgs-unstable; };
+        default = import ./shells/rust-web.nix {
+          pkgs = pkgs-unstable;
+          pkgs-stable = pkgs-stable;
+        };
       };
     };
 }
