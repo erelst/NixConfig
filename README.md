@@ -2,14 +2,15 @@
 
 Satu flake untuk NixOS, Home Manager, dan dev shell direnv (`NewRust`, `heroic`).
 
-**Panduan lengkap (baca ini dulu di mesin baru):** [USER-MANUAL.md](./USER-MANUAL.md)
+**Panduan:** [USER-MANUAL.md](./USER-MANUAL.md) · [DEV-MANUAL.md](./DEV-MANUAL.md)
 
 ## Struktur singkat
 
 - `hosts/linux/` — NixOS (`#linux`, alias `#mainFlake`)
 - `home/erel/niri.nix` — Home Manager `#home@niri`
 - `packages.nix` — hybrid unstable (sistem) + stable (user)
-- `shells/rust-web.nix` / `shells/heroic.nix` — dev shell direnv
+- `shells/` — dev shell (`rust-env`, `heroic`, `all`)
+- `env-switch` / `env-gui` — muat shell tanpa `cd` (per terminal)
 
 ## Perintah cepat
 
@@ -26,7 +27,7 @@ nix flake check ~/NixConfig
 `~/NewRust/.envrc` dan `~/heroic/.envrc`:
 
 ```bash
-use flake ~/NixConfig#rust-web   # atau #heroic
+use flake ~/NixConfig#rust-env   # atau #heroic
 ```
 
 Sekali per mesin: `direnv allow`. Butuh Home Manager dari flake ini (direnv + nix-direnv). Detail prasyarat mesin baru ada di [USER-MANUAL.md §6](./USER-MANUAL.md).

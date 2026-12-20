@@ -1,4 +1,4 @@
-# Dev shell for ~/heroic (Wayland gaming tools).
+# Dev shell untuk ~/Heroic (Wayland gaming tools).
 { pkgs, umu, system }:
 let
   gamingLibs = with pkgs; [

@@ -1,4 +1,4 @@
-# Dev shell for ~/NewRust (Leptos, Tauri, WASM).
+# Dev shell untuk ~/Rust_ENV (Leptos, Tauri, WASM).
 { pkgs, pkgs-stable ? pkgs }:
 let
   libraries = with pkgs; [
@@ -72,8 +72,8 @@ pkgs.mkShell {
     export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
     export PLAYWRIGHT_HOST_PLATFORM_OVERRIDE="ubuntu-24.04"
 
-    export RUSTUP_HOME="$PWD/.rustup"
-    export CARGO_HOME="$PWD/.cargo"
+    export RUSTUP_HOME="$HOME/Rust_ENV/.rustup"
+    export CARGO_HOME="$HOME/Rust_ENV/.cargo"
 
     if [ ! -d "$RUSTUP_HOME/toolchains" ]; then
       echo "Rustup: installing stable toolchain..."
@@ -98,7 +98,7 @@ pkgs.mkShell {
     export NDK_HOME="$ANDROID_HOME/ndk/29.0.13846066"
     export JAVA_HOME="${pkgs.jdk17}/lib/openjdk"
     export GRADLE_HOME="${pkgs.gradle}/lib/gradle"
-    export PATH="$PATH:$(pwd)/bin:$(pwd)/node_modules/.bin"
+    export PATH="$PATH:$HOME/Rust_ENV/bin:$HOME/Rust_ENV/node_modules/.bin"
     export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
 
     export PKG_CONFIG_PATH="${pkgs.openssl.dev}/lib/pkgconfig"

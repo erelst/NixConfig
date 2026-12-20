@@ -71,6 +71,11 @@
         modules = linuxModules;
       };
 
+      rustDevShell = import ./shells/rust-web.nix {
+        pkgs = pkgs-unstable;
+        pkgs-stable = pkgs-stable;
+      };
+
       homeNiri = home-manager.lib.homeManagerConfiguration {
         pkgs = pkgs-unstable;
         extraSpecialArgs = { inherit inputs; };
@@ -95,19 +100,20 @@
       homeConfigurations."home@niri" = homeNiri;
 
       devShells.${vars.system} = {
-        rust-web = import ./shells/rust-web.nix {
-          pkgs = pkgs-unstable;
-          pkgs-stable = pkgs-stable;
-        };
+        rust-env = rustDevShell;
+        rust-web = rustDevShell;
         heroic = import ./shells/heroic.nix {
           pkgs = pkgs-unstable;
           inherit umu;
           system = vars.system;
         };
-        default = import ./shells/rust-web.nix {
+        all = import ./shells/all.nix {
           pkgs = pkgs-unstable;
           pkgs-stable = pkgs-stable;
+          inherit umu;
+          system = vars.system;
         };
+        default = rustDevShell;
       };
     };
 }
