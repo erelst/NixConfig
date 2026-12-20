@@ -41,9 +41,8 @@ let
     python3
     binaryen
     dart-sass
-    antigravity-fhs
+    antigravity-ide-fhs
     claude-code
-    aider-chat-full
     nasm
     playwright-driver.browsers
     google-chrome

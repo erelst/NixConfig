@@ -33,7 +33,10 @@
 
       pkgs-unstable = import nixpkgs {
         inherit (vars) system;
-        config.allowUnfree = true;
+        config = {
+          allowUnfree = true;
+          problems.handlers.posthog.broken = "ignore";
+        };
       };
       pkgs-stable = import nixpkgs-stable {
         inherit (vars) system;
