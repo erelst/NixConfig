@@ -486,9 +486,9 @@
     sudo = "sudo "; 
     
     # Alias ncgd untuk pembersihan dan rebuild
-    ncgd = "sudo nix-collect-garbage --delete-old && sudo nixos-rebuild switch --flake ~/NixConfig/#linux";
-    # Alias reb untuk rebuild cepat tanpa pembersihan
-    reb = "nixos-rebuild switch --flake ~/NixConfig/#linux";
+    ncgd = "sudo nix-collect-garbage --delete-old && sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake";
+    reb = "sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake";
+    home-switch = "home-manager switch --flake ~/NixConfig#home@niri";
   };
     initExtra = ''
       # uv global tools (graphify, dll)

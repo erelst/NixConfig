@@ -3,6 +3,7 @@
 {
   # Diambil dari UNSTABLE (nixpkgs) - Rekomendasi: Driver, Hardware, Core Desktop
   systemPkgs = with pkgs; [
+  cargo-ndk
   bun
 flyctl
 docker
@@ -39,12 +40,27 @@ uv
     lndir
     umu-launcher
     #dwarfs
+    # Video Editors (di unstable agar glibc/mesa cocok dengan /run/opengl-driver)
+    kdePackages.kdenlive
+    shotcut
+    mlt # menyediakan binary `melt` untuk shotcut-mcp
+    #Python Packages For Kdenlive req
+    (python3.withPackages (ps: with ps; [
+     pillow
+     fonttools
+     numpy
+   ]))
   ];
 
   # Diambil dari STABLE (nixpkgs-stable) - Rekomendasi: Aplikasi GUI & CLI User
   userPkgs = with pkgs-stable; [
+scrcpy
+android-tools
+gallery-dl
 chromium
 gearlever
+    # For Private Network
+    cloudflare-warp
     # Terminal & Editor
     vscodium
     gedit
