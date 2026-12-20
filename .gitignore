@@ -1,2 +1,6 @@
 
 .aider*
+.rustup
+.cargo
+.direnv
+.jcode/
