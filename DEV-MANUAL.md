@@ -68,7 +68,7 @@ flowchart LR
 
 ## Home Manager: env-switch.nix
 
-- Memasang `~/.local/bin/env-switch` dan `env-switch-gui` dari `scripts/`.
+- Memasang `~/.local/bin/env-switch.sh` + fungsi bash `env-switch` / `env-switch-gui` (bukan exec langsung).
 - `home.activation.bootstrapWorkspaceEnvs` menjalankan `bootstrap-workspace-envs.sh` (rename, `.envrc`, `direnv allow`).
 - Alias: `env`, `env-off`, `env-gui`.
 
