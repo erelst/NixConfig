@@ -1,0 +1,107 @@
+{
+  "servers": {
+    "codegraph": {
+      "command": "codegraph",
+      "args": ["serve", "--mcp"],
+      "env": {},
+      "shared": true,
+      "type": "stdio"
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"],
+      "env": {
+        "CONTEXT7_API_KEY": "<CONTEXT7_API_KEY>"
+      }
+    },
+    "codebase-memory-mcp": {
+      "command": "/home/erel/.local/bin/codebase-memory-mcp",
+      "args": [],
+      "env": {
+        "CODEBASE_MEMORY_LOG_LEVEL": "info"
+      }
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
+    },
+    "agentation": {
+      "command": "npx",
+      "args": ["-y", "agentation-mcp@latest", "server"]
+    },
+    "kdenlive": {
+      "command": "/home/erel/.local/share/kdenlive-mcp/kdenlive-mcp-1.0.1-linux-x64/kdenlive-mcp",
+      "args": [
+        "--root",
+        "/home/erel/kdenlive-workspace",
+        "--state",
+        "/home/erel/.local/share/kdenlive-mcp/state"
+      ],
+      "env": {
+        "MELT_PATH": "<NIX_STORE>/bin/melt"
+      },
+      "type": "stdio"
+    },
+    "tenacity": {
+      "command": "/home/erel/.local/bin/audacity-mcp",
+      "args": [],
+      "env": {
+        "AUDACITY_PIPE_DIR": "/home/erel/.local/share/tenacity-mcp/pipe"
+      },
+      "type": "stdio"
+    },
+    "firefox": {
+      "command": "/home/erel/.local/bin/firefox-mcp",
+      "args": ["--headless", "--viewport", "1366x768", "--toolPreset", "all"],
+      "env": {
+        "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"
+      },
+      "type": "stdio"
+    },
+    "linux-system": {
+      "command": "/home/erel/.local/bin/linux-mcp-server",
+      "args": [],
+      "env": {},
+      "type": "stdio"
+    },
+    "linux-desktop": {
+      "command": "/home/erel/.local/bin/computer-use-linux",
+      "args": ["mcp"],
+      "env": {},
+      "type": "stdio"
+    },
+    "systemd": {
+      "command": "/home/erel/.local/bin/systemd-mcp",
+      "args": [],
+      "env": {},
+      "type": "stdio"
+    },
+    "ffmpeg": {
+      "command": "/run/current-system/sw/bin/python3",
+      "args": ["/home/erel/.local/share/ffmpeg-skill/mcp/server.py"],
+      "env": {
+        "FFMPEG_SKILL_MCP_FULL": "1"
+      },
+      "type": "stdio"
+    },
+    "nixos": {
+      "command": "/home/erel/.local/bin/mcp-nixos",
+      "args": [],
+      "env": {},
+      "type": "stdio"
+    },
+    "nix-agent": {
+      "command": "/home/erel/.local/bin/nix-agent",
+      "args": [],
+      "env": {
+        "NIX_AGENT_FLAKE": "/home/erel/NixConfig#mainFlake",
+        "NIX_AGENT_HM_FLAKE": "/home/erel/NixConfig#home@niri"
+      },
+      "type": "stdio"
+    }
+  }
+}

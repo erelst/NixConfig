@@ -5,6 +5,7 @@
 | Anda butuh | Buka |
 |------------|------|
 | Panduan harian (rebuild, env-switch, direnv) | **[USER-MANUAL.md](./USER-MANUAL.md)** |
+| Instalasi MCP untuk Jcode (Kdenlive, Tenacity, …) | **[MCP-INSTALL.md](./MCP-INSTALL.md)** |
 | Menambah shell / mengubah flake | **[DEV-MANUAL.md](./DEV-MANUAL.md)** |
 
 ---
