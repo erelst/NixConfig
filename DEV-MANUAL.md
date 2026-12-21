@@ -169,6 +169,21 @@ home-manager switch --flake ~/NixConfig#home@niri
 
 Rebuild `#mainFlake` sudah memuat HM user `erel` di dalamnya. `home-manager switch` terpisah berguna jika Anda hanya menyentuh `home/` dan ingin iterasi cepat.
 
+### Memperbarui input
+
+```bash
+cd ~/NixConfig
+nix flake update                 # semua input
+nix flake update nixpkgs         # satu input
+sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake
+```
+
+Jalankan hanya dari root flake (`~/NixConfig`). Folder kerja `~/Rust_ENV` dan `~/Heroic` tidak punya `flake.nix`; `nix flake update` di sana tidak akan menemukan flake. Setelah lock berubah, nix-direnv rebuild profil pada `cd` berikutnya dan `env-switch` memakai lock baru saat dipanggil.
+
+### Catatan `gitignoreSource`
+
+Di flake lama `NewRust`, `src = pkgs.nix-gitignore.gitignoreSource [] ./.` ada tetapi tidak pernah dipakai `mkShell`. Flake baru tidak menyalin tree proyek, jadi tidak memerlukannya. Tambahkan hanya jika membuat derivasi paket yang menyalin seluruh tree proyek.
+
 ---
 
 ## Checklist sebelum commit

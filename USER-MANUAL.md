@@ -215,11 +215,31 @@ Yang terpasang ke akun Anda:
 
 **Unduh binary, bukan build dari sumber:** substituter `cache.nixos.org` dan `nix-community.cachix.org` (beserta public key) diset di `hosts/linux/default.nix` lewat `nix.settings.substituters` / `nix.settings.trusted-public-keys`. Blok `nixConfig` di `flake.nix` dihapus karena itulah yang memicu prompt `do you want to allow configuration setting …` tiap rebuild.
 
-**Kenapa direnv terasa lebih ringan dari dulu:** `.envrc` menunjuk ke repo **kecil** `~/NixConfig`, bukan seluruh tree proyek dengan `target/` dan `node_modules/`.
+**Kenapa direnv terasa lebih ringan dari dulu:** `.envrc` menunjuk ke repo **kecil** `~/NixConfig`, bukan seluruh tree proyek dengan `target/` dan `node_modules/`. Dulu di flake `NewRust`, flake berada di **dalam** repo git sehingga hanya 2 file ter-track (`flake.nix`, `flake.lock`) yang ikut ke Nix store; nix-direnv juga hanya invalidasi cache saat file terpantau berubah.
 
-**gitignoreSource:** di flake lama `NewRust` ia dideklarasikan (`pkgs.nix-gitignore.gitignoreSource [] ./.`) tetapi **tidak pernah direferensikan** oleh `mkShell`, jadi tidak berpengaruh ke kecepatan atau isi env. Meletakkannya di `.envrc` juga salah tempat (direnv tidak menjalankan Nix expr itu). Kalau suatu saat Anda membuat derivasi paket yang menyalin seluruh tree proyek, `gitignoreSource` baru relevan di sana — untuk dev shell sekarang tidak perlu.
+**gitignoreSource:** `pkgs.nix-gitignore.gitignoreSource [] ./.` memang ada di flake lama (`NewRust/.flake-archive/flake.nix`), tetapi **tidak pernah dipakai** oleh `mkShell` — variabel `src` tidak direferensikan. Jadi bukan itu penyebab cache direnv tetap awet; yang bekerja adalah aturan git-track di atas. Di setup baru tidak ada `gitignoreSource` karena flake tidak menyalin tree proyek sama sekali. Baru relevan kalau Anda membuat derivasi paket yang menyalin seluruh tree proyek.
 
 Jika log menulis substituter "untrusted", itu tanda pull dulu di shell user sebelum setting sistem aktif: rebuild `#mainFlake` sekali (prompt kini tidak muncul setelah modul memakai `nix.settings`).
+
+---
+
+## Memperbarui input flake (nixpkgs, home-manager, umu)
+
+Update **selalu dari root flake**, bukan dari `~/Rust_ENV` atau `~/Heroic` (folder itu tidak punya `flake.nix`; `nix flake update` di sana akan gagal).
+
+```bash
+cd ~/NixConfig
+nix flake update              # semua input
+nix flake update nixpkgs      # satu input saja
+```
+
+Alurnya:
+
+1. `flake.lock` berubah → nix-direnv mendeteksi saat `cd ~/Rust_ENV` / `~/Heroic` berikutnya dan rebuild profil.
+2. Untuk OS/HM: `sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake` (atau `home-manager switch --flake ~/NixConfig#home@niri`).
+3. `env-switch` tidak perlu update terpisah: ia membaca `flake.lock` terbaru setiap dipanggil.
+
+Satu `flake.lock` berlaku untuk semua output (sistem, HM, dev shell), jadi update di `~/NixConfig` memperbarui semuanya sekaligus.
 
 ---
 
@@ -262,6 +282,10 @@ home-manager switch --flake ~/NixConfig#home@niri
 nix flake check ~/NixConfig
 nix flake show ~/NixConfig
 
+# --- Update input (dari root flake, bukan folder env) ---
+cd ~/NixConfig && nix flake update
+cd ~/NixConfig && nix flake update nixpkgs
+
 # --- env-switch (bash interaktif) ---
 env-switch {rust-env|heroic|all|off|status|list}
 env-gui
@@ -291,6 +315,12 @@ Sama; `rust-web` hanya alias.
 
 **Heroic vs Steam di desktop?**  
 Steam/program di OS dari NixOS; `env-switch heroic` / folder `Heroic` untuk tooling di terminal.
+
+**Cara update environment / nixpkgs?**  
+`cd ~/NixConfig && nix flake update`, lalu rebuild `#mainFlake` untuk OS/HM. direnv dan `env-switch` membaca lock baru otomatis; tidak ada update di folder `~/Rust_ENV`.
+
+**Dulu `gitignoreSource` membuat cache direnv awet?**  
+Bukan itu — `src` tidak pernah dipakai `mkShell`. Yang bekerja: flake lama ada di repo git (hanya `flake.nix`/`flake.lock` ter-track) dan nix-direnv hanya invalidasi saat file terpantau berubah.
 
 **Gabung rust + heroic tanpa `all`?**  
 Tidak dengan dua kali switch berurutan; pakai **`env-switch all`**.
