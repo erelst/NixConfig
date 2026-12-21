@@ -62,8 +62,8 @@
             time.timeZone = "Asia/Jakarta";
             security.polkit.enable = true;
             security.rtkit.enable = true; # Wajib untuk Pipewire Realtime
-             # Ensure PulseAudio is disabled
-	     hardware.pulseaudio.enable = false;
+            # PipeWire menggantikan PulseAudio (opsi baru: services.pulseaudio)
+            services.pulseaudio.enable = false;
             
             # --- SERVICES & SCHEDULERS ---
             services.dbus.implementation = "broker";
@@ -132,7 +132,7 @@
               alsa.enable = true;
               alsa.support32Bit = true;
               pulse.enable = true;
-              jack.enable = true;
+              # JACK: jalankan app dengan `pw-jack` (dari PipeWire), bukan jack.enable
 
               # Stabilitas & Low Latency
               extraConfig.pipewire."92-low-latency" = {
