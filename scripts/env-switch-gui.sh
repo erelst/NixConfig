@@ -18,23 +18,19 @@ lines=$(mktemp)
 trap 'rm -f "$lines"' EXIT
 
 {
-  printf 'Matikan (off)\t\toff\n'
-  awk -F'\t' '{ printf "%s\t%s\n", $4, $1 }' "$REGISTRY"
+  printf 'off\tMatikan env\n'
+  awk -F'\t' '{ printf "%s\t%s\n", $1, $4 }' "$REGISTRY"
 } > "$lines"
 cur="${NIX_ENV_SWITCH_SESSION:-}"
 [[ -z "$cur" && -f "$STATE_DIR/active" ]] && cur="$(cat "$STATE_DIR/active")"
-[[ -n "$cur" ]] && printf 'Status: %s\t\tstatus\n' "$cur" >> "$lines"
+[[ -n "$cur" ]] && printf 'status\tStatus: %s\n' "$cur" >> "$lines"
 
-pick=$(cut -f1 "$lines" | fuzzel --dmenu --prompt "env: ")
-pick="${pick#"${pick%%[![:space:]]*}"}"
-pick="${pick%"${pick##*[![:space:]]}"}"
-[[ -z "$pick" ]] && { return 0 2>/dev/null || exit 0; }
-
-id=$(awk -F'\t' -v p="$pick" '$1==p {print $2; exit}' "$lines")
-[[ -z "$id" ]] && {
-  echo "env-switch-gui: pilihan tidak cocok: '$pick'" >&2
-  return 1 2>/dev/null || exit 1
-}
+# id\tlabel; tampilkan label, keluarkan id (hindari mismatch fuzzy/parentheses)
+id=$(fuzzel --dmenu --with-nth=2 --accept-nth=1 --no-icons --prompt "env: " < "$lines")
+id="${id//$'\r'/}"
+id="${id#"${id%%[![:space:]]*}"}"
+id="${id%"${id##*[![:space:]]}"}"
+[[ -z "$id" ]] && { return 0 2>/dev/null || exit 0; }
 
 case "$id" in
   status)
