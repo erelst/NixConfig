@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 let
   nixConfigFlake = "${config.home.homeDirectory}/NixConfig";
   bootstrap = builtins.readFile ../../scripts/bootstrap-workspace-envs.sh;
@@ -11,6 +11,17 @@ in
   };
   home.file.".local/bin/env-switch-gui.sh" = {
     source = ../../scripts/env-switch-gui.sh;
+    executable = true;
+  };
+  # ponytail: jalankan fuzzel asli (path Nix), bukan diri sendiri dari PATH
+  # ~/.local/bin/fuzzel menimpa ~/.nix-profile/bin/fuzzel karena ~/.local/bin lebih dulu di PATH niri
+  home.file.".local/bin/fuzzel" = {
+    text = ''
+      #!/usr/bin/env bash
+      state="''${XDG_STATE_HOME:-$HOME/.local/state}/nix-env-switch"
+      [[ -f "$state/xdg-data-dirs" ]] && export XDG_DATA_DIRS="$(cat "$state/xdg-data-dirs")"
+      exec ${pkgs.fuzzel}/bin/fuzzel "$@"
+    '';
     executable = true;
   };
 

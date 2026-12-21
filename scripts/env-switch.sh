@@ -1,7 +1,6 @@
 # Muat dev shell flake di shell saat ini (harus di-source, bukan di-exec).
 # Pemakaian: env-switch rust-env   (fungsi bash dari Home Manager)
-set -euo pipefail
-
+# ponytail: tulis file di ~/.local/bin, source lewat fungsi bash; sigil dihapus karena shell kini hanya dimuat di shell interaktif.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   echo "env-switch: jalankan sebagai fungsi bash (env-switch …), bukan ./env-switch.sh" >&2
   echo "  Atau: source ~/.local/bin/env-switch.sh rust-env" >&2
@@ -10,6 +9,7 @@ fi
 
 FLAKE="${NIXCONFIG_FLAKE:-$HOME/NixConfig}"
 REGISTRY="$FLAKE/environments/registry.tsv"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nix-env-switch"
 
 _save_baseline() {
   if [[ -z "${NIX_ENV_SWITCH_BASE_SAVED:-}" ]]; then
@@ -23,6 +23,7 @@ _off() {
     PATH="${NIX_ENV_SWITCH_BASE_PATH}"
     export PATH
     unset NIX_ENV_SWITCH_SESSION
+    rm -rf "$STATE_DIR"
     echo "env-switch: off (shell ini)"
   else
     echo "env-switch: tidak ada sesi di shell ini"
@@ -30,32 +31,32 @@ _off() {
 }
 
 _attr_for_id() {
-  local id=$1
-  local rid attr
-  while IFS=$'\t' read -r rid attr _ _; do
-    if [[ "$rid" == "$id" ]]; then
-      echo "$attr"
-      return 0
-    fi
-  done < "$REGISTRY"
-  return 1
+  awk -F'\t' -v id="$1" '$1 == id { print $2; exit }' "$REGISTRY"
 }
 
 _load() {
-  local attr=$1
-  local id=$2
+  local attr=$1 id=$2 dev_env share_dirs d
   _save_baseline
   if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" && "${NIX_ENV_SWITCH_SESSION}" != "$id" ]]; then
     PATH="${NIX_ENV_SWITCH_BASE_PATH}"
     export PATH
   fi
-  if ! nix print-dev-env --profile dev "$FLAKE#$attr" > /dev/null 2>&1; then
+  if ! dev_env="$(nix print-dev-env --profile dev "$FLAKE#$attr" 2>/dev/null)"; then
     echo "env-switch: gagal eval $FLAKE#$attr" >&2
     return 1
   fi
   # shellcheck disable=SC1090
-  # shellcheck disable=SC1090
-  source <(nix print-dev-env --profile dev "$FLAKE#$attr")
+  source <(printf '%s\n' "$dev_env")
+  # ponytail: print-dev-env sudah eval shellHook sendiri; jangan eval ulang
+  # Desktop entry dari paket dev shell (heroic, gamescope, dll.) agar terlihat fuzzel
+  share_dirs=$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do
+    [[ "$d" == */bin && -d "${d%/bin}/share" ]] && printf '%s:' "${d%/bin}/share"
+  done)
+  [[ -n "$share_dirs" ]] && export XDG_DATA_DIRS="${share_dirs}${XDG_DATA_DIRS:-}"
+
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$id" > "$STATE_DIR/active"
+  printf '%s\n' "${XDG_DATA_DIRS:-}" > "$STATE_DIR/xdg-data-dirs"
   export NIX_ENV_SWITCH_SESSION="$id"
   echo "env-switch: $id aktif (hanya terminal ini)"
 }
@@ -67,8 +68,8 @@ usage() {
 
 cmd="${1:-}"
 case "$cmd" in
-  "") usage; exit 0 ;;
-  -h | --help) usage; exit 0 ;;
+  "") usage ; return 0 ;;
+  -h | --help) usage ;;
   off) _off ;;
   status)
     if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" ]]; then
@@ -78,17 +79,15 @@ case "$cmd" in
     fi
     ;;
   list)
-    echo "id\tlabel"
-    while IFS=$'\t' read -r id _ _ label; do
-      printf '%s\t%s\n' "$id" "$label"
-    done < "$REGISTRY"
+    awk -F'\t' 'BEGIN { print "id\tlabel" } { print $1 "\t" $4 }' "$REGISTRY"
     ;;
   *)
-    attr="$(_attr_for_id "$cmd")" || {
+    attr="$(_attr_for_id "$cmd")"
+    if [[ -z "$attr" ]]; then
       echo "env-switch: id tidak dikenal: $cmd" >&2
       usage
-      exit 1
-    }
+      return 1
+    fi
     _load "$attr" "$cmd"
     ;;
 esac

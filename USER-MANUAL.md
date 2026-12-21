@@ -116,9 +116,11 @@ Pakai ini ketika Anda hanya mengubah file di `home/erel/` dan tidak perlu rebuil
 
 ### Cara kerja (supaya tidak salah kira)
 
-- Perintah `env-switch` adalah **fungsi bash** (bukan binary). Ia `source` skrip yang memuat variabel dari `nix print-dev-env`.
-- **Jangan** menjalankan `~/.local/bin/env-switch.sh` langsung sebagai program; pakai `env-switch rust-env` atau `source ~/.local/bin/env-switch.sh rust-env`.
+- Perintah `env-switch` adalah **fungsi bash** (bukan binary). Ia `source` `~/.local/bin/env-switch.sh` yang mengeksekusi `nix print-dev-env` untuk flake yang dipilih.
+- **Jangan** menjalankan `~/.local/bin/env-switch.sh` langsung sebagai program; pakai `env-switch rust-env` atau `source ~/.local/bin/env-switch.sh rust-env`. Menjalankannya sebagai program hanya mengubah subshell sementara → PATH hilang saat selesai (gejala `heroic: command not found`).
 - Efeknya **hanya di shell tempat Anda mengetik** — bukan semua kitty tab, bukan login global.
+- Desktop entry paket dev shell (`heroic.desktop`, `gamescope`, dll.) ikut masuk `XDG_DATA_DIRS` shell itu; fuzzel global (Mod+Space) memakai state `~/.local/state/nix-env-switch/` agar ikut menampilkannya.
+- Setelah `env-switch`, variabel dari `shellHook` (mis. `SDL_VIDEODRIVER=wayland`) juga aktif karena `print-dev-env` menjalankannya.
 
 ### Perintah
 
@@ -137,8 +139,10 @@ Alias: `env`, `env-off`, `env-gui`.
 
 1. Buka terminal bash (HM sudah memasang hook).
 2. Jalankan `env-gui`.
-3. Pilih baris (Rust_ENV, Heroic, Semua, Matikan).
+3. Pilih baris (Rust_ENV, Heroic, **Semua**, Matikan).
 4. Shell **ini** yang berubah.
+
+Daftar diambil dari `environments/registry.tsv` (4 kolom tab: id, attr, workdir, label).
 
 ### Tanpa skrip env-switch
 
@@ -200,21 +204,22 @@ Home Manager menjalankan **bootstrap** (`scripts/bootstrap-workspace-envs.sh`). 
 
 Yang terpasang ke akun Anda:
 
-- `~/.local/bin/env-switch.sh`, `env-switch-gui.sh`
+- `~/.local/bin/env-switch.sh`, `env-switch-gui.sh`, wrapper `~/.local/bin/fuzzel` (meneruskan `XDG_DATA_DIRS` env aktif ke fuzzel global)
 - Fungsi bash `env-switch`, `env-switch-gui`
 - `NIXCONFIG_FLAKE` → path `~/NixConfig`
+- State kecil `~/.local/state/nix-env-switch/` (id aktif + var XDG untuk fuzzel; dihapus oleh `env-switch off`)
 
 ---
 
 ## Cache Nix dan direnv cepat
 
-**Unduh binary, bukan build dari sumber:** blok `nixConfig` di `flake.nix` memakai `cache.nixos.org` dan `nix-community.cachix.org` (sama seperti flake lama di `NewRust`).
+**Unduh binary, bukan build dari sumber:** substituter `cache.nixos.org` dan `nix-community.cachix.org` (beserta public key) diset di `hosts/linux/default.nix` lewat `nix.settings.substituters` / `nix.settings.trusted-public-keys`. Blok `nixConfig` di `flake.nix` dihapus karena itulah yang memicu prompt `do you want to allow configuration setting …` tiap rebuild.
 
 **Kenapa direnv terasa lebih ringan dari dulu:** `.envrc` menunjuk ke repo **kecil** `~/NixConfig`, bukan seluruh tree proyek dengan `target/` dan `node_modules/`.
 
-**Catatan flake lama:** ada `gitignoreSource` di flake `NewRust` lama, tetapi **tidak dipakai** di dev shell — tidak memengaruhi kecepatan.
+**gitignoreSource:** di flake lama `NewRust` ia dideklarasikan (`pkgs.nix-gitignore.gitignoreSource [] ./.`) tetapi **tidak pernah direferensikan** oleh `mkShell`, jadi tidak berpengaruh ke kecepatan atau isi env. Meletakkannya di `.envrc` juga salah tempat (direnv tidak menjalankan Nix expr itu). Kalau suatu saat Anda membuat derivasi paket yang menyalin seluruh tree proyek, `gitignoreSource` baru relevan di sana — untuk dev shell sekarang tidak perlu.
 
-Jika log menulis substituter "untrusted", Anda bisa menambah trust di `nix.settings` sistem (opsional).
+Jika log menulis substituter "untrusted", itu tanda pull dulu di shell user sebelum setting sistem aktif: rebuild `#mainFlake` sekali (prompt kini tidak muncul setelah modul memakai `nix.settings`).
 
 ---
 
@@ -236,6 +241,8 @@ Jika log menulis substituter "untrusted", Anda bisa menambah trust di `nix.setti
 |--------|----------------------|---------|
 | `env-switch: command not found` | HM belum di-switch setelah update | Rebuild `#mainFlake` atau `home-manager switch` |
 | `status` selalu kosong setelah `env-switch` | Menjalankan `.sh` sebagai exec, bukan fungsi | Pakai `env-switch id`, bukan `./env-switch.sh` |
+| `heroic: command not found` setelah switch | Skrip lama ter-exec (PATH hilang) | Pastikan `type env-switch` = fungsi; rebuild `#mainFlake` agar HM memasang versi baru |
+| Fuzzel global tidak menampilkan aplikasi env | Wrapper fuzzel belum terpasang / env belum di-switch | Rebuild `#mainFlake`; `env-switch heroic` lagi lalu `env-gui` / Mod+Space |
 | `rustc` tidak ada | Eval shell gagal | `nix develop ~/NixConfig#rust-env` — perbaiki error |
 | direnv "Falling back" | Eval gagal | Perbaiki flake; `direnv reload` |
 | `NewRust` dan `Rust_ENV` keduanya ada | Migrasi setengah | Pindahkan isi; hapus folder lama |

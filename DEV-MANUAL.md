@@ -135,7 +135,7 @@ Update USER-MANUAL bagian "pilih situasi" jika env ini penting untuk pengguna.
 | Hybrid pkgs | Unstable untuk sistem/build; stable untuk GUI user (`packages.nix`) |
 | `NIXCONFIG_FLAKE` | Set di `env-switch.nix` ke `~/NixConfig` |
 | env-switch | **Fungsi bash** yang `source` `env-switch.sh` — jangan exec skrip langsung |
-| Binary cache | `nixConfig` di `flake.nix`; tidak ada `gitignoreSource` di devShell |
+| Binary cache | substituter + keys di `hosts/linux/default.nix` (`nix.settings`); tidak ada `nixConfig` di flake, tidak ada `gitignoreSource` di devShell |
 | posthog broken | `problems.handlers.posthog.broken = "ignore"` di import unstable (untuk eval shell) |
 | trunk / cargo-leptos | Dari `pkgs-stable` di `rust-web.nix` (hindari build dari sumber di unstable) |
 
@@ -148,7 +148,7 @@ File: `home/erel/env-switch.nix` (di-import dari `niri.nix`).
 | Mekanisme | Fungsi |
 |-----------|--------|
 | `home.file.".local/bin/env-switch.sh"` | Logika switch (harus di-source) |
-| `home.file.".local/bin/env-switch-gui.sh"` | Menu fuzzel |
+| `home.file.".local/bin/fuzzel"` | Wrapper: meneruskan `XDG_DATA_DIRS` dari state ke binary fuzzel Nix (`pkgs.fuzzel`) agar fuzzel global melihat aplikasi env aktif |
 | `programs.bash.initExtra` | Definisi fungsi `env-switch` / `env-switch-gui` |
 | `home.activation.bootstrapWorkspaceEnvs` | Rename folder, `.envrc`, `direnv allow` |
 | Alias | `env`, `env-off`, `env-gui` |
