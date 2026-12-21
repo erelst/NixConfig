@@ -38,8 +38,8 @@ _off() {
     else
       unset XDG_DATA_DIRS
     fi
-  elif [[ $had -eq 1 && -f "$STATE_DIR/xdg-data-dirs" ]]; then
-    # Shell baru: bersihkan state fuzzel walau baseline PATH tidak ada
+  elif [[ $had -eq 1 ]]; then
+    : # shell baru tanpa baseline: cukup hapus state + unset-vars di atas
   fi
   unset NIX_ENV_SWITCH_SESSION
   unset NIX_ENV_SWITCH_BASE_SAVED NIX_ENV_SWITCH_BASE_PATH NIX_ENV_SWITCH_BASE_XDG_DATA_DIRS
