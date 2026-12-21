@@ -20,7 +20,17 @@ _save_baseline() {
 }
 
 _off() {
-  if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" ]]; then
+  local v had=0
+  if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" || -f "$STATE_DIR/active" ]]; then
+    had=1
+  fi
+  if [[ -f "$STATE_DIR/unset-vars" ]]; then
+    while read -r v; do
+      [[ -z "$v" || "$v" == PATH || "$v" == XDG_DATA_DIRS ]] && continue
+      unset "$v" 2>/dev/null || true
+    done < "$STATE_DIR/unset-vars"
+  fi
+  if [[ -n "${NIX_ENV_SWITCH_BASE_SAVED:-}" ]]; then
     PATH="${NIX_ENV_SWITCH_BASE_PATH}"
     export PATH
     if [[ -n "${NIX_ENV_SWITCH_BASE_XDG_DATA_DIRS:-}" ]]; then
@@ -28,11 +38,16 @@ _off() {
     else
       unset XDG_DATA_DIRS
     fi
-    unset NIX_ENV_SWITCH_SESSION
-    rm -rf "$STATE_DIR"
-    echo "env-switch: off (shell ini; variabel shellHook bisa masih terset, buka tab baru atau exec bash jika perlu bersih penuh)"
+  elif [[ $had -eq 1 && -f "$STATE_DIR/xdg-data-dirs" ]]; then
+    # Shell baru: bersihkan state fuzzel walau baseline PATH tidak ada
+  fi
+  unset NIX_ENV_SWITCH_SESSION
+  unset NIX_ENV_SWITCH_BASE_SAVED NIX_ENV_SWITCH_BASE_PATH NIX_ENV_SWITCH_BASE_XDG_DATA_DIRS
+  rm -rf "$STATE_DIR"
+  if [[ $had -eq 1 ]]; then
+    echo "env-switch: off (PATH/XDG dikembalikan; state fuzzel dibersihkan)"
   else
-    echo "env-switch: tidak ada sesi env-switch di shell ini (direnv? cukup cd keluar folder atau direnv reload)"
+    echo "env-switch: tidak ada sesi (direnv aktif? cd keluar folder env atau tab baru)"
   fi
 }
 
@@ -41,7 +56,7 @@ _attr_for_id() {
 }
 
 _load() {
-  local attr=$1 id=$2 dev_env share_dirs d
+  local attr=$1 id=$2 dev_env share_dirs d before after
   _save_baseline
   if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" && "${NIX_ENV_SWITCH_SESSION}" != "$id" ]]; then
     PATH="${NIX_ENV_SWITCH_BASE_PATH}"
@@ -51,16 +66,22 @@ _load() {
     echo "env-switch: gagal eval $FLAKE#$attr" >&2
     return 1
   fi
+  before=$(mktemp)
+  after=$(mktemp)
+  export -p | sed -n 's/^declare -x \([^=]*\)=.*/\1/p' | sort -u > "$before"
   # shellcheck disable=SC1090
   source <(printf '%s\n' "$dev_env")
   # ponytail: print-dev-env sudah eval shellHook sendiri; jangan eval ulang
+  export -p | sed -n 's/^declare -x \([^=]*\)=.*/\1/p' | sort -u > "$after"
+  mkdir -p "$STATE_DIR"
+  comm -13 "$before" "$after" > "$STATE_DIR/unset-vars"
+  rm -f "$before" "$after"
   # Desktop entry dari paket dev shell (heroic, gamescope, dll.) agar terlihat fuzzel
   share_dirs=$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do
     [[ "$d" == */bin && -d "${d%/bin}/share" ]] && printf '%s:' "${d%/bin}/share"
   done)
   [[ -n "$share_dirs" ]] && export XDG_DATA_DIRS="${share_dirs}${XDG_DATA_DIRS:-}"
 
-  mkdir -p "$STATE_DIR"
   printf '%s\n' "$id" > "$STATE_DIR/active"
   printf '%s\n' "${XDG_DATA_DIRS:-}" > "$STATE_DIR/xdg-data-dirs"
   export NIX_ENV_SWITCH_SESSION="$id"
@@ -80,6 +101,8 @@ case "$cmd" in
   status)
     if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" ]]; then
       echo "Aktif di shell ini: $NIX_ENV_SWITCH_SESSION"
+    elif [[ -f "$STATE_DIR/active" ]]; then
+      echo "State fuzzel masih: $(cat "$STATE_DIR/active") (sesi shell hilang; jalankan env-switch off)"
     else
       echo "Tidak ada env dev dari env-switch di shell ini"
     fi
