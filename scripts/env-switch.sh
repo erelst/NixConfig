@@ -15,6 +15,7 @@ _save_baseline() {
   if [[ -z "${NIX_ENV_SWITCH_BASE_SAVED:-}" ]]; then
     export NIX_ENV_SWITCH_BASE_SAVED=1
     export NIX_ENV_SWITCH_BASE_PATH="$PATH"
+    export NIX_ENV_SWITCH_BASE_XDG_DATA_DIRS="${XDG_DATA_DIRS:-}"
   fi
 }
 
@@ -22,11 +23,16 @@ _off() {
   if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" ]]; then
     PATH="${NIX_ENV_SWITCH_BASE_PATH}"
     export PATH
+    if [[ -n "${NIX_ENV_SWITCH_BASE_XDG_DATA_DIRS:-}" ]]; then
+      export XDG_DATA_DIRS="${NIX_ENV_SWITCH_BASE_XDG_DATA_DIRS}"
+    else
+      unset XDG_DATA_DIRS
+    fi
     unset NIX_ENV_SWITCH_SESSION
     rm -rf "$STATE_DIR"
-    echo "env-switch: off (shell ini)"
+    echo "env-switch: off (shell ini; variabel shellHook bisa masih terset, buka tab baru atau exec bash jika perlu bersih penuh)"
   else
-    echo "env-switch: tidak ada sesi di shell ini"
+    echo "env-switch: tidak ada sesi env-switch di shell ini (direnv? cukup cd keluar folder atau direnv reload)"
   fi
 }
 

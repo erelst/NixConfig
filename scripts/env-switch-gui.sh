@@ -18,7 +18,7 @@ trap 'rm -f "$lines"' EXIT
 
 awk -F'\t' '{ printf "%s\t%s\n", $4, $1 }' "$REGISTRY" > "$lines"
 printf 'Matikan (off)\t\toff\n' >> "$lines"
-cur=$(source "$ENV_SWITCH_SH" status 2>/dev/null | sed -n 's/^Aktif di shell ini: //p')
+cur="${NIX_ENV_SWITCH_SESSION:-}"
 [[ -n "$cur" ]] && printf 'Status: %s\t\tstatus\n' "$cur" >> "$lines"
 
 pick=$(cut -f1 "$lines" | fuzzel --dmenu --prompt "env: ")
