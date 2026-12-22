@@ -1,6 +1,5 @@
 # Muat dev shell flake di shell saat ini (harus di-source, bukan di-exec).
 # Pemakaian: env-switch rust-env   (fungsi bash dari Home Manager)
-# ponytail: tulis file di ~/.local/bin, source lewat fungsi bash; sigil dihapus karena shell kini hanya dimuat di shell interaktif.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   echo "env-switch: jalankan sebagai fungsi bash (env-switch …), bukan ./env-switch.sh" >&2
   echo "  Atau: source ~/.local/bin/env-switch.sh rust-env" >&2
@@ -39,7 +38,7 @@ _off() {
       unset XDG_DATA_DIRS
     fi
   elif [[ $had -eq 1 ]]; then
-    : # shell baru tanpa baseline: cukup hapus state + unset-vars di atas
+    :
   fi
   unset NIX_ENV_SWITCH_SESSION
   unset NIX_ENV_SWITCH_BASE_SAVED NIX_ENV_SWITCH_BASE_PATH NIX_ENV_SWITCH_BASE_XDG_DATA_DIRS
@@ -55,28 +54,38 @@ _attr_for_id() {
   awk -F'\t' -v id="$1" '$1 == id { print $2; exit }' "$REGISTRY"
 }
 
-_load() {
-  local attr=$1 id=$2 dev_env share_dirs d before after
-  _save_baseline
-  if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" && "${NIX_ENV_SWITCH_SESSION}" != "$id" ]]; then
-    PATH="${NIX_ENV_SWITCH_BASE_PATH}"
-    export PATH
-  fi
-  if ! dev_env="$(nix print-dev-env --profile dev "$FLAKE#$attr" 2>/dev/null)"; then
-    echo "env-switch: gagal eval $FLAKE#$attr" >&2
-    return 1
-  fi
+_apply_dev_env() {
+  local dev_env=$1
+  local before after
   before=$(mktemp)
   after=$(mktemp)
   export -p | sed -n 's/^declare -x \([^=]*\)=.*/\1/p' | sort -u > "$before"
   # shellcheck disable=SC1090
   source <(printf '%s\n' "$dev_env")
-  # ponytail: print-dev-env sudah eval shellHook sendiri; jangan eval ulang
   export -p | sed -n 's/^declare -x \([^=]*\)=.*/\1/p' | sort -u > "$after"
-  mkdir -p "$STATE_DIR"
   comm -13 "$before" "$after" > "$STATE_DIR/unset-vars"
   rm -f "$before" "$after"
-  # Desktop entry dari paket dev shell (heroic, gamescope, dll.) agar terlihat fuzzel
+}
+
+_load() {
+  local attr=$1 id=$2 quiet=${3:-}
+  local dev_env share_dirs
+  _save_baseline
+  if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" && "${NIX_ENV_SWITCH_SESSION}" != "$id" ]]; then
+    PATH="${NIX_ENV_SWITCH_BASE_PATH}"
+    export PATH
+  fi
+  mkdir -p "$STATE_DIR"
+  if [[ -f "$STATE_DIR/dev-env.sh" && "$(<"$STATE_DIR/attr")" == "$attr" ]]; then
+    dev_env="$(<"$STATE_DIR/dev-env.sh")"
+  elif ! dev_env="$(nix print-dev-env --profile dev "$FLAKE#$attr" 2>/dev/null)"; then
+    echo "env-switch: gagal eval $FLAKE#$attr" >&2
+    return 1
+  else
+    printf '%s\n' "$dev_env" > "$STATE_DIR/dev-env.sh"
+    printf '%s\n' "$attr" > "$STATE_DIR/attr"
+  fi
+  _apply_dev_env "$dev_env"
   share_dirs=$(printf '%s' "$PATH" | tr ':' '\n' | while read -r d; do
     [[ "$d" == */bin && -d "${d%/bin}/share" ]] && printf '%s:' "${d%/bin}/share"
   done)
@@ -85,7 +94,23 @@ _load() {
   printf '%s\n' "$id" > "$STATE_DIR/active"
   printf '%s\n' "${XDG_DATA_DIRS:-}" > "$STATE_DIR/xdg-data-dirs"
   export NIX_ENV_SWITCH_SESSION="$id"
-  echo "env-switch: $id aktif (hanya terminal ini)"
+  if [[ -z "$quiet" ]]; then
+    echo "env-switch: $id aktif (semua terminal + fuzzel via state)"
+  fi
+}
+
+_restore() {
+  local id attr
+  [[ -n "${NIX_ENV_SWITCH_SESSION:-}" ]] && return 0
+  [[ -f "$STATE_DIR/active" ]] || return 0
+  id="$(<"$STATE_DIR/active")"
+  [[ -n "$id" ]] || return 0
+  attr="$(_attr_for_id "$id")"
+  [[ -n "$attr" ]] || return 0
+  _load "$attr" "$id" quiet
+  if [[ -f "$STATE_DIR/xdg-data-dirs" ]]; then
+    export XDG_DATA_DIRS="$(<"$STATE_DIR/xdg-data-dirs")"
+  fi
 }
 
 usage() {
@@ -102,13 +127,16 @@ case "$cmd" in
     if [[ -n "${NIX_ENV_SWITCH_SESSION:-}" ]]; then
       echo "Aktif di shell ini: $NIX_ENV_SWITCH_SESSION"
     elif [[ -f "$STATE_DIR/active" ]]; then
-      echo "State fuzzel masih: $(cat "$STATE_DIR/active") (sesi shell hilang; jalankan env-switch off)"
+      echo "State fuzzel: $(cat "$STATE_DIR/active") (terminal baru ikut restore)"
     else
       echo "Tidak ada env dev dari env-switch di shell ini"
     fi
     ;;
   list)
     awk -F'\t' 'BEGIN { print "id\tlabel" } { print $1 "\t" $4 }' "$REGISTRY"
+    ;;
+  __restore__)
+    _restore
     ;;
   *)
     attr="$(_attr_for_id "$cmd")"

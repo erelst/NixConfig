@@ -357,7 +357,7 @@
     binds {
         Mod+Shift+Slash { show-hotkey-overlay; }
         Mod+Return { spawn "kitty"; }
-        Mod+Space { spawn "fuzzel"; }
+        Mod+Space { spawn "~/.local/bin/fuzzel"; }
         Mod+Shift+L { spawn "${pkgs.swaylock-effects}/bin/swaylock" "-f" "--screenshots" "--clock" "--timestr" "%H:%M" "--datestr" "%A, %d %B" "--indicator" "--effect-blur" "7x5"; }
         //{ spawn-sh "swaylock -f --screenshots --clock --indicator --effect-blur 7x5"; }
         Mod+O { toggle-overview; }
@@ -368,10 +368,10 @@
         Mod+Shift+P { power-off-monitors; }
         Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
-        XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+"; }
-        XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
-        XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
-        XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+        XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1+"; }
+        XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.1-"; }
+        XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+        XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
         XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "+2%"; }
         XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "2%-"; }
 
@@ -482,6 +482,7 @@
 
   programs.bash = {
     enable = true;
+    enableCompletion = false;
     shellAliases = {
     # Trik agar sudo bisa menjalankan alias
     sudo = "sudo "; 
@@ -491,15 +492,27 @@
     reb = "sudo nixos-rebuild switch --flake ~/NixConfig#mainFlake";
     home-switch = "home-manager switch --flake ~/NixConfig#home@niri";
   };
-    initExtra = ''
-      # uv global tools (graphify, dll)
-      export PATH="$HOME/.local/bin:$PATH"
+    initExtra = lib.mkMerge [
+      (lib.mkOrder 100 ''
+        if [[ $- == *i* ]] && [[ -n "''${BASH_VERSION:-}" ]]; then
+          if shopt -q posix 2>/dev/null; then
+            shopt -u posix 2>/dev/null || true
+          fi
+          if [[ ! -v BASH_COMPLETION_VERSINFO ]] && [[ -r "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh" ]]; then
+            . "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh"
+          fi
+        fi
+      '')
+      (lib.mkOrder 900 ''
+        # uv global tools (graphify, dll)
+        export PATH="$HOME/.local/bin:$PATH"
 
-      # Auto-start Niri di TTY1
-      if [[ -z "$DISPLAY" && "$(tty)" = "/dev/tty1" && -z "$NIRI_LOADED" ]]; then
-        export NIRI_LOADED=1
-        exec niri-session
-      fi
-    '';
+        # Auto-start Niri di TTY1
+        if [[ -z "$DISPLAY" && "$(tty)" = "/dev/tty1" && -z "$NIRI_LOADED" ]]; then
+          export NIRI_LOADED=1
+          exec niri-session
+        fi
+      '')
+    ];
   };
 }

@@ -42,5 +42,9 @@ in
   programs.bash.initExtra = lib.mkOrder 1200 ''
     env-switch() { source "$HOME/.local/bin/env-switch.sh" "$@"; }
     env-switch-gui() { source "$HOME/.local/bin/env-switch-gui.sh"; }
+    if [[ -z "''${NIX_ENV_SWITCH_RESTORED:-}" ]]; then
+      source "''${HOME}/.local/bin/env-switch.sh" __restore__ 2>/dev/null || true
+      export NIX_ENV_SWITCH_RESTORED=1
+    fi
   '';
 }
