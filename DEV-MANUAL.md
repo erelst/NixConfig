@@ -106,7 +106,7 @@ echo 'use flake ~/NixConfig#my-tool' > ~/My_Tooldir/.envrc
 cd ~/My_Tooldir && direnv allow
 ```
 
-Bootstrap HM **hanya** mengurus `Rust_ENV` dan `Heroic`. Folder baru = manual atau perluas `scripts/bootstrap-workspace-envs.sh`.
+Bootstrap HM mengurus `Rust_ENV`, `Heroic` (canonical `.envrc`), dan `Games/Heroic` (`source_env` ke `~/Heroic/.envrc` jika folder prefix ada). Folder baru = manual atau perluas `scripts/bootstrap-workspace-envs.sh`.
 
 ### Langkah 5 — Ikut `env-switch all`? (opsional)
 

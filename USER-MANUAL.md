@@ -20,7 +20,7 @@ Mau mengubah flake atau menambah shell baru → [DEV-MANUAL.md](./DEV-MANUAL.md)
 | Selesai, mau shell "biasa" lagi | `env-switch off` | Hanya di terminal ini |
 | Tidak ingat nama env | `env-gui` | Pilih di fuzzel |
 
-**Ingat:** `env-switch` **tidak** mengisi terminal baru secara otomatis. Setiap tab/bash yang butuh env dev harus Anda switch atau `cd` lagi.
+**Ingat:** Setelah `env-switch heroic` / `rust-env`, state disimpan di `~/.local/state/nix-env-switch/`; **shell bash baru** memulihkannya otomatis. Tab yang sudah terbuka tidak berubah sampai Anda switch lagi atau buka tab baru.
 
 ---
 
@@ -106,6 +106,21 @@ Pakai ini ketika Anda hanya mengubah file di `home/erel/` dan tidak perlu rebuil
 
 - Tidak ada `flake.nix` di dalam folder ini (definisi ada di `~/NixConfig/shells/`).
 - Toolchain Rust selalu di **`~/Rust_ENV/.rustup`** dan **`.cargo`**, baik Anda pakai `env-switch rust-env` dari `~` maupun direnv di folder itu.
+
+### Prefix game Heroic (`~/Games/Heroic`)
+
+Data Wine/prefix Heroic (mis. MetaTrader) sering ada di **`~/Games/Heroic`**, bukan di `~/Heroic`.
+
+| Lokasi | Peran | `.envrc` |
+|--------|--------|----------|
+| `~/Heroic` | Workspace / launcher gaming | `use flake ~/NixConfig#heroic` (**canonical**) |
+| `~/Games/Heroic` | Prefix & path terminal dari game | `source_env ~/Heroic/.envrc` |
+
+- **Bukan** share folder `.direnv/` — masing-masing punya cache; isi flake `#heroic` di Nix store yang sama.
+- Dua kali **`direnv allow`** (satu per akar path) setelah bootstrap atau ubah `.envrc`.
+- Terminal MT5 di bawah `~/Games/Heroic/...`: direnv naik ke `.envrc` di `~/Games/Heroic`, bukan unload.
+- Jalankan aplikasi **`heroic`** dari shell dev (wrapper tanpa variabel `DIRENV_*`) agar proses anak tidak membawa state direnv salah.
+
 - Steam/umu di **level OS** tetap dari modul NixOS; shell `heroic` hanya untuk alat di terminal.
 
 **Nama lama:** `NewRust` → `Rust_ENV`, `heroic` → `Heroic`. Bootstrap HM memindahkan jika aman (lihat bawah).
@@ -118,7 +133,7 @@ Pakai ini ketika Anda hanya mengubah file di `home/erel/` dan tidak perlu rebuil
 
 - Perintah `env-switch` adalah **fungsi bash** (bukan binary). Ia `source` `~/.local/bin/env-switch.sh` yang mengeksekusi `nix print-dev-env` untuk flake yang dipilih.
 - **Jangan** menjalankan `~/.local/bin/env-switch.sh` langsung sebagai program; pakai `env-switch rust-env` atau `source ~/.local/bin/env-switch.sh rust-env`. Menjalankannya sebagai program hanya mengubah subshell sementara → PATH hilang saat selesai (gejala `heroic: command not found`).
-- Efeknya **hanya di shell tempat Anda mengetik** — bukan semua kitty tab, bukan login global.
+- Shell **saat ini** langsung berubah; tab kitty lain ikut setelah dibuka ulang lewat restore hook (lihat di atas).
 - Desktop entry paket dev shell (`heroic.desktop`, `gamescope`, dll.) ikut masuk `XDG_DATA_DIRS` shell itu; fuzzel global (Mod+Space) memakai state `~/.local/state/nix-env-switch/` agar ikut menampilkannya.
 - Setelah `env-switch`, variabel dari `shellHook` (mis. `SDL_VIDEODRIVER=wayland`) juga aktif karena `print-dev-env` menjalankannya.
 

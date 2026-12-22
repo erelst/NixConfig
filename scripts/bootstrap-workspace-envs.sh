@@ -40,6 +40,29 @@ write_envrc() {
   fi
 }
 
+# Prefix data game Heroic: satu definisi flake lewat ~/Heroic/.envrc (bukan share .direnv/).
+write_games_heroic_envrc() {
+  local canonical="$HOME_DIR/Heroic/.envrc"
+  local path="$HOME_DIR/Games/Heroic/.envrc"
+  local want="source_env $HOME_DIR/Heroic/.envrc"
+  if [[ ! -f "$canonical" ]]; then
+    msg "Lewati Games/Heroic: belum ada $canonical"
+    return 0
+  fi
+  if [[ ! -f "$path" ]]; then
+    printf '%s\n' "$want" > "$path"
+    msg "Buat $path (source_env Heroic)"
+  elif ! grep -qxF "$want" "$path" 2>/dev/null; then
+    printf '%s\n' "$want" > "$path"
+    msg "Perbarui $path → source_env Heroic"
+  else
+    msg "Sudah OK: $path"
+  fi
+  if command -v direnv >/dev/null && [[ -f "$path" ]]; then
+    (cd "$HOME_DIR/Games/Heroic" && direnv allow) && msg "direnv allow ~/Games/Heroic" || true
+  fi
+}
+
 # Rust toolchain lokal mengikuti rename folder
 if [[ -d "$HOME_DIR/NewRust/.rustup" && ! -d "$HOME_DIR/Rust_ENV/.rustup" ]]; then
   mkdir -p "$HOME_DIR/Rust_ENV"
@@ -53,7 +76,6 @@ migrate_dir heroic Heroic
 
 [[ -d "$HOME_DIR/Rust_ENV" ]] && write_envrc Rust_ENV rust-env
 [[ -d "$HOME_DIR/Heroic" ]] && write_envrc Heroic heroic
-
-[[ -d "$HOME_DIR/Games/Heroic" ]] && write_envrc "Games/Heroic" heroic
+[[ -d "$HOME_DIR/Games/Heroic" ]] && write_games_heroic_envrc
 
 msg "Selesai"
