@@ -105,6 +105,8 @@
       tab_powerline_style = "slanted";
       tab_title_template = "{title}{' :{}:'.format(num_windows) if num_windows > 1 else ''}";
       scrollback_lines = 10000;
+      shell_integration = "no-rc";
+      shell = "${pkgs.bashInteractive}/bin/bash";
     };
     keybindings = {
       "ctrl+shift+c" = "copy_to_clipboard";
@@ -494,12 +496,12 @@
   };
     initExtra = lib.mkMerge [
       (lib.mkOrder 100 ''
-        if [[ $- == *i* ]] && [[ -n "''${BASH_VERSION:-}" ]]; then
-          if shopt -q posix 2>/dev/null; then
-            shopt -u posix 2>/dev/null || true
-          fi
-          if [[ ! -v BASH_COMPLETION_VERSINFO ]] && [[ -r "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh" ]]; then
-            . "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh"
+        if [[ $- == *i* ]] && [[ -n "''${BASH_VERSION:-}" ]] && [[ "''${0##*/}" != sh ]]; then
+          shopt -u posix 2>/dev/null || true
+          if shopt -s progcomp 2>/dev/null; then
+            if [[ ! -v BASH_COMPLETION_VERSINFO ]] && [[ -r "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh" ]]; then
+              . "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh"
+            fi
           fi
         fi
       '')

@@ -31,6 +31,12 @@ pkgs.mkShell {
   ];
 
   shellHook = ''
+    _heroic_launcher=$(command -v heroic 2>/dev/null || true)
+    if [[ -n "$_heroic_launcher" ]]; then
+      heroic() {
+        env -u DIRENV_DIR -u DIRENV_DIFF -u DIRENV_WATCHES -u DIRENV_FILE -u DIRENV_EXPORTED_PATH           "$_heroic_launcher" "$@"
+      }
+    fi
     export SDL_VIDEODRIVER=wayland
     export _JAVA_AWT_WM_NONREPARENTING=1
     export QT_QPA_PLATFORM=wayland

@@ -54,4 +54,6 @@ migrate_dir heroic Heroic
 [[ -d "$HOME_DIR/Rust_ENV" ]] && write_envrc Rust_ENV rust-env
 [[ -d "$HOME_DIR/Heroic" ]] && write_envrc Heroic heroic
 
+[[ -d "$HOME_DIR/Games/Heroic" ]] && write_envrc "Games/Heroic" heroic
+
 msg "Selesai"
